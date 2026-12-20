@@ -1,55 +1,61 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
-import Header from "../components/header/header";
-import Footer from "../components/footer/footer";
+import { Link, useNavigate } from "react-router-dom";
 import OrderFlowBar from "../components/OrderFlowBar";
 import OrderSummary from "../components/order/OrderSummary";
-import { useAppContext } from "../context/AppContext";
+import Page from "../components/Page";
+import { useAppContext } from "../context/appContext";
+import { btnGhost, btnPrimary, card } from "../lib/ui";
 
 const Cart = () => {
-  const { order, totals, updateQuantity } = useAppContext();
+  const { lines, totals, setQuantity, clearCart, isAuthenticated, menuState } = useAppContext();
   const navigate = useNavigate();
-  const hasItems = order.items.length > 0;
+  const soldOut = lines.filter((l) => !l.available);
+
+  const checkout = () => {
+    if (isAuthenticated) navigate("/checkout");
+    else navigate("/login", { state: { from: { pathname: "/checkout" }, reason: "checkout" } });
+  };
 
   return (
-    <div className="bg-midnight min-h-screen text-white flex flex-col">
-      <Header />
-      <main className="flex-1 px-6 py-10 max-w-4xl mx-auto w-full">
-        <OrderFlowBar />
-        <h1 className="text-3xl font-display font-semibold mb-6">Your Cart</h1>
-
-        <div className="mb-8">
-          <OrderSummary
-            items={order.items}
-            totals={totals}
-            editable
-            emptyState="Your cart is empty. Browse the menu to add delicious food."
-            onIncrement={(item) => updateQuantity(item.id, item.qty + 1)}
-            onDecrement={(item) =>
-              updateQuantity(item.id, Math.max(0, item.qty - 1))
-            }
-          />
-        </div>
-
-        <div className="flex flex-col gap-4 sm:flex-row sm:justify-between mt-8">
-          <button
-            onClick={() => navigate("/menu")}
-            className="bg-white/5 hover:bg-white/10 py-3 px-6 rounded-full font-semibold border border-white/10 transition"
-          >
-            Continue Browsing
+    <Page>
+      <OrderFlowBar step="Cart" />
+      <div className="flex items-end justify-between mb-6">
+        <h1 className="text-3xl font-display font-semibold">Your cart</h1>
+        {lines.length > 0 && (
+          <button type="button" onClick={clearCart} className="text-sm text-white/50 hover:text-red-300">
+            Empty cart
           </button>
-          {hasItems && (
-            <button
-              onClick={() => navigate("/order")}
-              className="bg-gradient-to-r from-primary-dark to-primary text-black font-semibold px-6 py-3 rounded-full shadow-button-glow hover:-translate-y-0.5 transition"
-            >
-              Review Order
-            </button>
-          )}
+        )}
+      </div>
+
+      {menuState.status === "loading" ? (
+        <p className="text-white/60">Loading…</p>
+      ) : lines.length === 0 ? (
+        <div className={`${card} p-10 text-center space-y-4`}>
+          <p className="text-lg">Your cart is empty.</p>
+          <Link to="/menu" className={btnPrimary}>
+            Browse the menu
+          </Link>
         </div>
-      </main>
-      <Footer />
-    </div>
+      ) : (
+        <>
+          <OrderSummary items={lines} totals={totals} onChangeQty={(item, qty) => setQuantity(item.id, qty)} />
+          {soldOut.length > 0 && (
+            <p className="mt-4 text-sm text-red-300" role="alert">
+              {soldOut.map((l) => l.name).join(", ")} {soldOut.length === 1 ? "is" : "are"} sold out right now.
+              Please remove {soldOut.length === 1 ? "it" : "them"} to continue.
+            </p>
+          )}
+          <div className="flex flex-col gap-4 sm:flex-row sm:justify-between mt-8">
+            <Link to="/menu" className={btnGhost}>
+              Add more items
+            </Link>
+            <button type="button" onClick={checkout} disabled={soldOut.length > 0} className={btnPrimary}>
+              {isAuthenticated ? "Checkout" : "Log in to checkout"}
+            </button>
+          </div>
+        </>
+      )}
+    </Page>
   );
 };
 

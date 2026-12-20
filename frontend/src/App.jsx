@@ -1,98 +1,97 @@
-import React from "react";
-import {
-  BrowserRouter as Router,
-  Navigate,
-  Route,
-  Routes,
-} from "react-router-dom";
-import Main from "./components/main/main";
-import BrowserMenu from "./browseMenu/main/main";
-import Order from "./order/order";
-import Cart from "./cart/cart";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import AboutUs from "./aboutUs/aboutUs";
+import BrowseMenu from "./browseMenu/main/main";
+import Cart from "./cart/cart";
+import Main from "./components/main/main";
+import ProtectedRoute from "./components/ProtectedRoute";
 import ContactUs from "./contactUs/contactUs";
+import { useAppContext } from "./context/appContext";
 import Faqs from "./faqs/faqs";
 import Login from "./loginSignup/login";
 import Signup from "./loginSignup/signup";
-import Payment from "./payment/payment";
-import Status from "./status/status";
-import ProtectedRoute from "./components/ProtectedRoute";
-import { useAppContext } from "./context/AppContext";
+import MyOrders from "./pages/MyOrders";
+import Staff from "./pages/Staff";
+import Checkout from "./payment/payment";
+import OrderStatus from "./status/status";
+
+// Login and sign-up pages: once logged in, go back to where the user was heading.
+function GuestOnly({ children }) {
+  const { isAuthenticated, isStaff } = useAppContext();
+  const location = useLocation();
+  if (!isAuthenticated) return children;
+  const target = isStaff ? "/staff" : location.state?.from?.pathname || "/menu";
+  return <Navigate to={target} replace />;
+}
 
 function App() {
-  const { isAuthenticated } = useAppContext();
 
   return (
-    <Router>
+    <BrowserRouter>
       <Routes>
+        <Route path="/" element={<Main />} />
+        <Route path="/menu" element={<BrowseMenu />} />
+        <Route path="/cart" element={<Cart />} />
         <Route
-          path="/"
+          path="/checkout"
           element={
-            isAuthenticated ? (
-              <Navigate to="/home" replace />
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
-        />
-        <Route
-          path="/home"
-          element={
-            <ProtectedRoute>
-              <Main />
+            <ProtectedRoute role="customer">
+              <Checkout />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/menu"
+          path="/orders"
           element={
-            <ProtectedRoute>
-              <BrowserMenu />
+            <ProtectedRoute role="customer">
+              <MyOrders />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/order"
+          path="/orders/:id"
           element={
             <ProtectedRoute>
-              <Order />
+              <OrderStatus />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/payment"
+          path="/staff"
           element={
-            <ProtectedRoute>
-              <Payment />
+            <ProtectedRoute role="staff">
+              <Staff />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/status"
+          path="/login"
           element={
-            <ProtectedRoute>
-              <Status />
-            </ProtectedRoute>
+            <GuestOnly>
+              <Login />
+            </GuestOnly>
           }
         />
         <Route
-          path="/cart"
+          path="/signup"
           element={
-            <ProtectedRoute>
-              <Cart />
-            </ProtectedRoute>
+            <GuestOnly>
+              <Signup />
+            </GuestOnly>
           }
         />
         <Route path="/about" element={<AboutUs />} />
         <Route path="/contact" element={<ContactUs />} />
         <Route path="/faq" element={<Faqs />} />
-        <Route
-          path="/login"
-          element={isAuthenticated ? <Navigate to="/home" replace /> : <Login />}
-        />
-        <Route path="/signup" element={<Signup />} />
+
+        {/* Old addresses from the first version */}
+        <Route path="/home" element={<Navigate to="/" replace />} />
+        <Route path="/order" element={<Navigate to="/cart" replace />} />
+        <Route path="/payment" element={<Navigate to="/checkout" replace />} />
+        <Route path="/status" element={<Navigate to="/orders" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
-    </Router>
+    </BrowserRouter>
   );
 }
+
 export default App;

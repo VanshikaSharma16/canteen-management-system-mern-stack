@@ -56,7 +56,7 @@ const Footer = () => {
             <Link to="/about" className="text-white/60 hover:text-primary transition duration-200">
               About Us
             </Link>
-            <Link to="/contact" className="text-white/60 hover:text-primary transition.duration-200">
+            <Link to="/contact" className="text-white/60 hover:text-primary transition duration-200">
               Contact
             </Link>
             <Link to="/faq" className="text-white/60 hover:text-primary transition duration-200">

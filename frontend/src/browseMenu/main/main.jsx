@@ -1,82 +1,59 @@
-import React, { useEffect } from "react";
-import Header from "../../components/header/header";
-import Footer from "../../components/footer/footer";
-import { useNavigate } from "react-router-dom";
-import { menuItems } from "../../data/menuItems";
-import { useAppContext } from "../../context/AppContext";
+import { useMemo, useState } from "react";
+import CartBar from "../../components/CartBar";
+import MenuCard from "../../components/MenuCard";
+import MenuState from "../../components/MenuState";
 import OrderFlowBar from "../../components/OrderFlowBar";
+import Page from "../../components/Page";
+import { useAppContext } from "../../context/appContext";
 
 const BrowseMenu = () => {
-  const { addItem, setStage } = useAppContext();
-  const navigate = useNavigate();
+  const { menu, menuState, isStaff } = useAppContext();
+  const [category, setCategory] = useState("All");
 
-  useEffect(() => {
-    setStage("MENU");
-  }, [setStage]);
-
-  const handleAdd = (item) => {
-    addItem(item);
-    navigate("/order");
-  };
+  const categories = useMemo(() => ["All", ...new Set(menu.map((m) => m.category))], [menu]);
+  const shown = category === "All" ? menu : menu.filter((m) => m.category === category);
 
   return (
-    <div className="bg-midnight min-h-screen text-white">
-      <Header />
-
-      <div className="p-6 sm:p-10">
-        <OrderFlowBar />
-        <div className="text-center mb-8 space-y-2">
-          <p className="text-xs uppercase tracking-[0.4em] text-accent">
-            pick your mood
-          </p>
-          <h1 className="text-3xl font-display font-semibold">
-            Browse Mayuri Menu 🍽️
-          </h1>
-          <p className="text-white/60 max-w-2xl mx-auto text-sm">
-            Tap into categories you crave—each card highlights chef favorites,
-            pricing, and a one-tap add-to-order action.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {menuItems.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-3xl bg-card-light/80 backdrop-blur-xl border border-white/5 shadow-glow overflow-hidden transition duration-300 hover:-translate-y-1 hover:shadow-button-glow"
-            >
-              <div className="relative">
-                <img
-                  src={item.image}
-                  alt={item.name}
-                  className="h-56 w-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 to-transparent" />
-                <span className="absolute top-4 left-4 text-xs uppercase tracking-widest bg-white/10 px-3 py-1 rounded-full">
-                  Bestseller
-                </span>
-              </div>
-              <div className="p-5 space-y-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-xl font-semibold">{item.name}</p>
-                  <span className="text-primary font-bold">
-                    ₹{item.price.toFixed(0)}
-                  </span>
-                </div>
-                <p className="text-sm text-white/60">{item.description}</p>
-                <button
-                  onClick={() => handleAdd(item)}
-                  className="w-full py-3 rounded-full bg-gradient-to-r from-primary-dark to-primary text-black font-semibold shadow-button-glow hover:-translate-y-0.5 transition"
-                >
-                  Add to Order
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
+    <Page width="max-w-6xl">
+      {!isStaff && <OrderFlowBar step="Menu" />}
+      <div className="text-center mb-8 space-y-2">
+        <p className="text-xs uppercase tracking-[0.4em] text-accent">pick your mood</p>
+        <h1 className="text-3xl font-display font-semibold">Browse Mayuri Menu 🍽️</h1>
+        <p className="text-white/60 max-w-2xl mx-auto text-sm">
+          Add as many dishes as you like, then check out from your cart.
+        </p>
       </div>
 
-      <Footer />
-    </div>
+      {menuState.status !== "ready" ? (
+        <MenuState />
+      ) : (
+        <>
+          <div className="flex flex-wrap justify-center gap-2 mb-8" role="group" aria-label="Filter by category">
+            {categories.map((c) => (
+              <button
+                key={c}
+                type="button"
+                aria-pressed={category === c}
+                onClick={() => setCategory(c)}
+                className={`px-4 py-2 rounded-full text-sm border transition ${
+                  category === c
+                    ? "bg-primary text-black border-primary font-semibold"
+                    : "border-white/15 text-white/70 hover:border-primary/60"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 pb-20">
+            {shown.map((item) => (
+              <MenuCard key={item.id} item={item} />
+            ))}
+          </div>
+        </>
+      )}
+      <CartBar />
+    </Page>
   );
 };
 

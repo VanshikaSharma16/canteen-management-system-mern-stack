@@ -1,60 +1,63 @@
-import React, { useState } from "react";
-import { useNavigate, Link, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthLayout from "../components/AuthLayout";
 import InputField from "../components/InputField";
-import { useAppContext } from "../context/AppContext";
+import { useAppContext } from "../context/appContext";
+import { btnPrimary } from "../lib/ui";
 
 const Login = () => {
   const [form, setForm] = useState({ email: "", password: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAppContext();
 
-  const from = location.state?.from?.pathname || "/home";
+  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleChange = (e) =>
-    setForm({ ...form, [e.target.name]: e.target.value });
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    login(form.email);
-    navigate(from, { replace: true });
+    setError("");
+    if (!form.email.trim() || !form.password) {
+      setError("Please enter your email and password.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await login(form.email.trim(), form.password); // GuestOnly in App.jsx then redirects
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
   };
 
   return (
-    <AuthLayout title="Login to Mayuri">
-      <div className="flex justify-end">
-        <button
-          onClick={() => navigate("/")}
-          className="text-white text-2xl hover:text-orange-400"
-        >
-          &times;
-        </button>
-      </div>
-
-      <form onSubmit={handleSubmit}>
-        <InputField
-          label="Email"
-          type="email"
-          name="email"
-          value={form.email}
-          onChange={handleChange}
-        />
+    <AuthLayout title="Login to Mayuri" onClose={() => navigate("/")}>
+      {location.state?.reason === "checkout" && (
+        <p className="mb-4 text-sm text-center text-accent">Log in to place your order. Your cart is saved.</p>
+      )}
+      <form onSubmit={handleSubmit} noValidate>
+        <InputField label="Email" type="email" name="email" value={form.email} onChange={handleChange} autoComplete="email" />
         <InputField
           label="Password"
           type="password"
           name="password"
           value={form.password}
           onChange={handleChange}
+          autoComplete="current-password"
         />
-
-        <button className="w-full bg-gradient-to-r from-primary-dark to-primary text-black font-semibold py-3 mt-4 rounded-full shadow-button-glow hover:-translate-y-0.5 transition">
-          Login
+        {error && (
+          <p className="text-sm text-red-300 text-center" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={busy} className={`${btnPrimary} w-full mt-4`}>
+          {busy ? "Logging in…" : "Login"}
         </button>
-
         <p className="text-sm text-center mt-4">
           Don't have an account?{" "}
-          <Link to="/signup" className="text-orange-400 hover:underline">
-            Sign Up
+          <Link to="/signup" state={location.state} className="text-orange-400 hover:underline">
+            Sign up
           </Link>
         </p>
       </form>

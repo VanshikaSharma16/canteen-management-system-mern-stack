@@ -1,71 +1,46 @@
-import React from "react";
+import { formatPrice } from "../../lib/cart";
+import QtyStepper from "../QtyStepper";
 
-const OrderSummary = ({
-  items,
-  totals,
-  editable = false,
-  onIncrement,
-  onDecrement,
-  emptyState = "Your cart is empty.",
-}) => {
-  const hasItems = items.length > 0;
-
-  return (
-    <div className="bg-gray-900 rounded-xl p-6 space-y-4">
-      {!hasItems ? (
-        <p className="text-center text-gray-400">{emptyState}</p>
-      ) : (
-        <>
-          {items.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-gray-800 pb-4"
-            >
-              <div>
-                <p className="text-xl font-semibold">{item.name}</p>
-                <p className="text-gray-400">
-                  ₹{item.price.toFixed(2)} · Qty {item.qty}
-                </p>
-              </div>
-              {editable ? (
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={() => onDecrement?.(item)}
-                    className="w-8 h-8 rounded-full border border-gray-700 flex items-center justify-center hover:border-orange-500 transition-colors"
-                  >
-                    -
-                  </button>
-                  <span className="w-6 text-center">{item.qty}</span>
-                  <button
-                    onClick={() => onIncrement?.(item)}
-                    className="w-8 h-8 rounded-full border border-gray-700 flex items-center justify-center hover:border-orange-500 transition-colors"
-                  >
-                    +
-                  </button>
-                </div>
-              ) : (
-                <p className="text-sm text-gray-400">x {item.qty}</p>
+// Lists items and totals. With onChangeQty, each line gets +/- buttons.
+const OrderSummary = ({ items, totals, onChangeQty }) => (
+  <div className="bg-midnight-muted/80 border border-white/5 rounded-3xl p-5 sm:p-6 space-y-4">
+    <ul className="divide-y divide-white/5">
+      {items.map((item) => (
+        <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0">
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">
+              {item.name}
+              {item.available === false && (
+                <span className="ml-2 text-xs font-semibold uppercase text-red-300">Sold out</span>
               )}
-              <p className="text-lg font-semibold">
-                ₹{(item.price * item.qty).toFixed(2)}
-              </p>
-            </div>
-          ))}
-
-          {hasItems && (
-            <div className="text-right space-y-1">
-              <p>Subtotal: ₹{totals.subtotal.toFixed(2)}</p>
-              <p className="text-gray-400">Taxes: ₹{totals.taxes.toFixed(2)}</p>
-              <p className="text-2xl font-bold">
-                Total: ₹{totals.total.toFixed(2)}
-              </p>
-            </div>
+            </p>
+            <p className="text-sm text-white/50">
+              {formatPrice(item.price)}
+              {!onChangeQty && ` × ${item.qty}`}
+            </p>
+          </div>
+          {onChangeQty && (
+            <QtyStepper size="sm" name={item.name} qty={item.qty} onChange={(n) => onChangeQty(item, n)} />
           )}
-        </>
-      )}
-    </div>
-  );
-};
+          <p className="w-20 text-right font-semibold">{formatPrice(item.price * item.qty)}</p>
+        </li>
+      ))}
+    </ul>
+    <dl className="border-t border-white/10 pt-4 space-y-1 text-right">
+      <div className="flex justify-end gap-6 text-white/70">
+        <dt>Subtotal</dt>
+        <dd className="w-24">{formatPrice(totals.subtotal)}</dd>
+      </div>
+      <div className="flex justify-end gap-6 text-white/50 text-sm">
+        <dt>GST (5%)</dt>
+        <dd className="w-24">{formatPrice(totals.tax)}</dd>
+      </div>
+      <div className="flex justify-end gap-6 text-xl font-bold">
+        <dt>Total</dt>
+        <dd className="w-24">{formatPrice(totals.total)}</dd>
+      </div>
+    </dl>
+  </div>
+);
 
 export default OrderSummary;
-

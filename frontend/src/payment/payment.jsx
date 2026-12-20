@@ -1,99 +1,114 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import Header from "../components/header/header";
-import Footer from "../components/footer/footer";
+import { useState } from "react";
+import { Navigate, useNavigate } from "react-router-dom";
 import OrderFlowBar from "../components/OrderFlowBar";
 import OrderSummary from "../components/order/OrderSummary";
-import { useAppContext } from "../context/AppContext";
+import Page from "../components/Page";
+import { useAppContext } from "../context/appContext";
+import { formatPrice } from "../lib/cart";
+import { btnPrimary, card, input } from "../lib/ui";
 
-const Payment = () => {
-  const { totals, order, recordPayment, setStage } = useAppContext();
-  const [form, setForm] = useState({
-    method: "upi",
-    reference: "",
-  });
+const METHODS = [
+  { id: "upi", label: "UPI", hint: "UPI transaction ID" },
+  { id: "card", label: "Card", hint: "Last 4 digits of the card" },
+  { id: "cash", label: "Cash at counter", hint: "" },
+];
+
+const Checkout = () => {
+  const { lines, totals, placeOrder, menuState } = useAppContext();
   const navigate = useNavigate();
+  const [method, setMethod] = useState("upi");
+  const [reference, setReference] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (order.items.length) {
-      setStage("PAYMENT");
-    }
-  }, [order.items.length, setStage]);
+  if (menuState.status === "ready" && lines.length === 0 && !busy) return <Navigate to="/cart" replace />;
 
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
-  };
+  const needsRef = method !== "cash";
+  const hint = METHODS.find((m) => m.id === method).hint;
 
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    if (!order.items.length) {
-      navigate("/menu");
+  const submit = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (needsRef && reference.trim().length < 4) {
+      setError("Please enter the payment reference (at least 4 characters).");
       return;
     }
-    recordPayment({ ...form, paidAt: new Date().toISOString() });
-    navigate("/status");
+    setBusy(true);
+    try {
+      const order = await placeOrder({ method, reference: needsRef ? reference.trim() : "" });
+      navigate(`/orders/${order.id}`, { replace: true, state: { justPlaced: true } });
+    } catch (err) {
+      setError(err.message);
+      setBusy(false);
+    }
   };
 
   return (
-    <div className="bg-midnight min-h-screen text-white flex flex-col">
-      <Header />
-      <main className="flex-1 px-6 py-10 max-w-3xl mx-auto w-full">
-        <OrderFlowBar />
-        <h1 className="text-3xl font-display font-semibold mb-6">
-          Payment Details
-        </h1>
+    <Page width="max-w-3xl">
+      <OrderFlowBar step="Checkout" />
+      <h1 className="text-3xl font-display font-semibold mb-6">Checkout</h1>
+      <OrderSummary items={lines} totals={totals} />
 
-        <div className="mb-6">
-          <h2 className="text-xl font-semibold mb-4">Order Summary</h2>
-          <OrderSummary items={order.items} totals={totals} />
-        </div>
-
-        <form
-          onSubmit={handleSubmit}
-          className="bg-card-light/70 border border-white/5 rounded-3xl p-6 md:p-8 space-y-5 shadow-glow"
-        >
-          <div>
-            <label className="block text-sm text-white/60 mb-2 uppercase tracking-wide">
-              Payment Method
-            </label>
-            <select
-              name="method"
-              value={form.method}
-              onChange={handleChange}
-              className="w-full bg-midnight-muted border border-white/10 rounded-2xl px-4 py-3 focus:border-primary outline-none transition-colors"
-            >
-              <option value="upi">UPI</option>
-              <option value="card">Credit/Debit Card</option>
-              <option value="cod">Cash on Delivery</option>
-            </select>
-          </div>
-
-          {form.method !== "cod" && (
-            <div>
-              <label className="block text-sm text-white/60 mb-2 uppercase tracking-wide">
-                Reference / Transaction ID
+      <form onSubmit={submit} className={`${card} p-6 md:p-8 space-y-5 mt-6`} noValidate>
+        <fieldset>
+          <legend className="text-sm text-white/60 mb-3 uppercase tracking-wide">Payment method</legend>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {METHODS.map((m) => (
+              <label
+                key={m.id}
+                className={`cursor-pointer rounded-2xl border px-4 py-3 text-center font-semibold transition ${
+                  method === m.id ? "border-primary bg-primary/10 text-primary" : "border-white/10 hover:border-white/30"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="method"
+                  value={m.id}
+                  checked={method === m.id}
+                  onChange={() => setMethod(m.id)}
+                  className="sr-only"
+                />
+                {m.label}
               </label>
-              <input
-                name="reference"
-                value={form.reference}
-                onChange={handleChange}
-                placeholder="Enter UPI Ref or last 4 digits"
-                className="w-full bg-midnight-muted border border-white/10 rounded-2xl px-4 py-3 focus:border-primary outline-none"
-                required
-              />
-            </div>
-          )}
+            ))}
+          </div>
+        </fieldset>
 
-          <button className="w-full py-4 rounded-full bg-gradient-to-r from-primary-dark to-primary text-black font-semibold shadow-button-glow hover:-translate-y-0.5 transition">
-            Confirm Payment
-          </button>
-        </form>
-      </main>
-      <Footer />
-    </div>
+        {needsRef ? (
+          <div>
+            <label htmlFor="reference" className="block text-sm text-white/60 mb-2 uppercase tracking-wide">
+              {hint}
+            </label>
+            <input
+              id="reference"
+              value={reference}
+              onChange={(e) => setReference(e.target.value)}
+              maxLength={40}
+              autoComplete="off"
+              className={input}
+              placeholder={method === "upi" ? "e.g. 412345678901" : "e.g. 4242"}
+            />
+          </div>
+        ) : (
+          <p className="text-sm text-white/60">Pay at the counter when you collect your order.</p>
+        )}
+
+        <p className="text-xs text-white/40">
+          This is a demo: no real payment is taken. The reference is saved with the order for the kitchen.
+        </p>
+
+        {error && (
+          <p className="text-sm text-red-300" role="alert">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" disabled={busy || lines.length === 0} className={`${btnPrimary} w-full py-4`}>
+          {busy ? "Placing order…" : `Place order · ${formatPrice(totals.total)}`}
+        </button>
+      </form>
+    </Page>
   );
 };
 
-export default Payment;
-
+export default Checkout;

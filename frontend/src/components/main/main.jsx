@@ -1,19 +1,13 @@
-import React, { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { Link } from "react-router-dom";
 import Header from "../header/header";
 import Footer from "../footer/footer";
 import Menu from "../menu/menu";
 import MoreAboutUs from "../moreAboutUs/moreAboutUs";
-import OrderFlowBar from "../OrderFlowBar";
-import { useAppContext } from "../../context/AppContext";
+import CartBar from "../CartBar";
 
 const Main = () => {
   const menuRef = useRef(null);
-  const { setStage } = useAppContext();
-
-  useEffect(() => {
-    setStage("HOME");
-  }, [setStage]);
-
   const scrollToMenu = () => {
     menuRef.current?.scrollIntoView({ behavior: "smooth" });
   };
@@ -42,14 +36,15 @@ const Main = () => {
               every step from order to status—all in one vibrant experience.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start">
-              <button
-                onClick={scrollToMenu}
-                className="px-8 py-4 rounded-full bg-gradient-to-r from-primary-dark to-primary text-black font-semibold shadow-button-glow transition-transform hover:-translate-y-0.5"
+              <Link
+                to="/menu"
+                className="px-8 py-4 rounded-full bg-gradient-to-r from-primary-dark to-primary text-black font-semibold shadow-button-glow transition-transform hover:-translate-y-0.5 text-center"
               >
                 Browse Menu
-              </button>
+              </Link>
               <button
-                onClick={() => menuRef.current?.scrollIntoView({ behavior: "smooth" })}
+                type="button"
+                onClick={scrollToMenu}
                 className="px-8 py-4 rounded-full border border-white/20 text-white font-semibold hover:border-primary hover:text-primary transition-colors"
               >
                 See Specials
@@ -85,18 +80,17 @@ const Main = () => {
                   <p className="text-sm text-white/60">Ready in 15 mins</p>
                   <p className="text-xl font-semibold">Masala Maggie Bowl</p>
                 </div>
-                <button className="px-5 py-2 rounded-full bg-white/10 text-sm font-semibold hover:bg-white/20 transition-colors">
-                  Add to Cart
-                </button>
+                <Link
+                  to="/menu"
+                  className="px-5 py-2 rounded-full bg-white/10 text-sm font-semibold hover:bg-white/20 transition-colors"
+                >
+                  Order now
+                </Link>
               </div>
             </div>
           </div>
         </div>
       </section>
-
-      <div className="px-6 md:px-12 -mt-10 relative z-10">
-        <OrderFlowBar />
-      </div>
 
       <section
         ref={menuRef}
@@ -112,6 +106,7 @@ const Main = () => {
       <section className="mt-12 border-t border-white/5 pt-8 px-4 md:px-8">
         <Footer />
       </section>
+      <CartBar />
     </div>
   );
 };

@@ -1,51 +1,106 @@
-# 🍽️ Mayuri Online: Canteen Ordering App
+# 🍽️ Mayuri Online: Canteen Ordering (MERN)
 
-A web app for ordering food from a college or office canteen: sign up, browse the menu, build a cart, pay, and follow your order until it's ready.
+[![CI](https://github.com/VanshikaSharma16/canteen-management-system-mern-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/VanshikaSharma16/canteen-management-system-mern-stack/actions/workflows/ci.yml)
 
-<!-- Add a screenshot or GIF: docs/screenshot.png -->
+A full-stack ordering app for a college or office canteen. Customers sign up, fill a cart from the menu, pay, and watch their order move from **Placed → Preparing → Ready → Collected**. Kitchen staff get their own dashboard to work through incoming orders and mark dishes as sold out.
 
 ## Features
 
-- **Login and sign-up**, with protected pages for signed-in users only
-- **Menu browsing** with item details and prices
-- **Cart and order summary** with live totals
-- **Step-by-step order flow**: Home → Menu → Order → Payment → Status, shown in a progress bar
-- **Order status page**: mark an order as ready, or start a new one
-- **Remembers you**: the signed-in user and the current order survive a page refresh (saved in `localStorage`)
-- About Us, Contact Us and FAQ pages
+**Customers**
+- Sign up and log in (passwords hashed with bcrypt, sessions with JWT)
+- Browse the menu by category and add several items to the cart
+- Checkout with UPI, card or cash at the counter (demo payment, nothing is charged)
+- Live order page that updates on its own as the kitchen works, plus a full order history
+- Cancel an order until the kitchen starts on it
+
+**Kitchen staff**
+- Dashboard with Placed, Preparing and Ready columns that refreshes every few seconds
+- Move each order to its next step, or cancel it
+- Mark menu items sold out or back in stock; customers can't order sold-out items
+
+**Under the hood**
+- Prices and totals are always worked out on the server, never trusted from the browser
+- Strict order status rules (an order can't skip from Placed to Ready)
+- Role-based access: customers only see their own orders; only staff can change statuses
+- Rate-limited login and sign-up
+- 13 API tests run against a real in-memory MongoDB, and 7 frontend tests, on every push
 
 ## Tech stack
 
-- **React 18** with **Vite**
-- **React Router** for pages and protected routes
-- **React Context** for app-wide user and order state
-- **Tailwind CSS** for styling
-- **React Icons**
+| | |
+|---|---|
+| **Frontend** | React 19, Vite, React Router, Tailwind CSS, Vitest |
+| **Backend** | Node.js, Express 5, MongoDB with Mongoose, JWT, bcrypt |
+| **Testing and CI** | Node test runner, Supertest, mongodb-memory-server, GitHub Actions |
+| **Hosting** | Vercel (frontend), Render (API), MongoDB Atlas |
 
-> The frontend is complete. The Node/Express + MongoDB backend is planned, so data is currently stored in the browser.
+## Run it locally
 
-## Getting started
+You need Node.js 20 or newer. No MongoDB install is needed: without `MONGODB_URI` the API starts a temporary in-memory database.
 
 ```bash
+# Terminal 1: the API on http://localhost:5050
+cd backend
+cp .env.example .env    # sets a demo staff login: staff@mayuri.test / change-me-please
+npm install
+npm run dev
+```
+
+```bash
+# Terminal 2: the website on http://localhost:5173
 cd frontend
 npm install
 npm run dev
 ```
 
-Then open the address Vite prints (usually http://localhost:5173).
+Sign up as a customer to order, and log in with the staff account in another browser window to run the kitchen.
+
+## Tests
+
+```bash
+cd backend && npm test     # API: accounts, menu, prices, permissions, status rules
+cd frontend && npm test    # cart maths and sign-up checks
+```
+
+## API
+
+| Method | Path | Who | What |
+|---|---|---|---|
+| `POST` | `/api/auth/signup` | anyone | Create a customer account |
+| `POST` | `/api/auth/login` | anyone | Log in, get a token |
+| `GET` | `/api/auth/me` | logged in | The current user |
+| `GET` | `/api/menu` | anyone | The menu |
+| `PATCH` | `/api/menu/:id` | staff | Mark an item sold out or in stock |
+| `POST` | `/api/orders` | customer | Place an order |
+| `GET` | `/api/orders/mine` | customer | Your orders |
+| `GET` | `/api/orders/:id` | owner or staff | One order |
+| `POST` | `/api/orders/:id/cancel` | owner | Cancel while still Placed |
+| `GET` | `/api/orders` | staff | Kitchen queue (`?scope=all` for recent orders) |
+| `PATCH` | `/api/orders/:id/status` | staff | Move an order to its next status |
+| `GET` | `/api/health` | anyone | Server and database status |
 
 ## Project structure
 
 ```
-frontend/src
-├── context/AppContext.jsx   # user + order state, saved to localStorage
-├── components/              # header, footer, menu, order flow bar, protected route…
-├── browseMenu/              # menu pages
-├── cart/  order/  payment/  status/
-├── loginSignup/             # login and sign-up pages
-└── data/menuItems.js        # menu data
+backend/
+├── src/
+│   ├── app.js            # Express app: routes and error handling
+│   ├── server.js         # connects to MongoDB, adds the menu, starts the server
+│   ├── models/           # User, MenuItem, Order, Counter
+│   ├── routes/           # auth, menu, orders
+│   └── middleware/auth.js
+└── test/api.test.js
+frontend/src/
+├── context/              # logged-in user, menu and cart
+├── lib/                  # API client, cart maths, order helpers
+├── pages/                # My orders, kitchen dashboard
+├── browseMenu/ cart/ payment/ status/ loginSignup/
+└── components/
+render.yaml               # one-click Render setup for the API
 ```
 
-## What I learned
+## Deploy
 
-Structuring a multi-page React app with shared state, protected routes and a guided checkout flow.
+1. **Database:** create a free cluster on MongoDB Atlas and copy its connection string.
+2. **API:** in Render choose **New → Blueprint** and pick this repository. Fill in `MONGODB_URI`, `STAFF_EMAIL`, `STAFF_PASSWORD`, and `ALLOWED_ORIGINS` (your Vercel address).
+3. **Website:** import the repository in Vercel with **Root Directory** `frontend`, and set `VITE_API_URL` to your Render address.
