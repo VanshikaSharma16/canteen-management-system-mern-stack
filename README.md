@@ -2,6 +2,8 @@
 
 [![CI](https://github.com/VanshikaSharma16/canteen-management-system-mern-stack/actions/workflows/ci.yml/badge.svg)](https://github.com/VanshikaSharma16/canteen-management-system-mern-stack/actions/workflows/ci.yml)
 
+**[▶ Try it live](https://mayuri-canteen.vercel.app)** (the free server sleeps when idle, so the menu can take up to a minute to load the first time)
+
 A full-stack ordering app for a college or office canteen. Customers sign up, fill a cart from the menu, pay, and watch their order move from **Placed → Preparing → Ready → Collected**. Kitchen staff get their own dashboard to work through incoming orders and mark dishes as sold out.
 
 ## Features
